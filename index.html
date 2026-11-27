@@ -69,6 +69,7 @@ h2{margin:0 0 14px;font-size:32px;line-height:1.1;color:#2563a8}
 .langgrid button{font:inherit;font-weight:700;font-size:17px;min-height:48px;border-radius:14px;border:2px solid #c9d9ee;background:#fff;color:#1e3a5f;cursor:pointer}
 .langgrid button.on{background:#2563a8;color:#fff;border-color:#2563a8}
 #langPick{z-index:7}
+#adSkip{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:auto;min-width:200px}
 #shop{z-index:7}
 .carrot{width:20px;height:20px;flex:none}
 .shopbtn{margin-top:4px}
@@ -165,6 +166,7 @@ body.frozen *{animation-play-state:paused!important}
   </div>
 </div>
 
+<button class="btn green hidden" id="adSkip"><span data-i18n="next">Next</span> ▶</button>
 <div id="between" class="overlay soft hidden">
   <div class="card">
     <h2 id="brTitle">Wave cleared!</h2>
@@ -222,7 +224,7 @@ body.frozen *{animation-play-state:paused!important}
    No SDK tag at all (local testing, public link) = DEV: rewards are granted at once.
    SDK tag present but SDK missing (ad blocker) or ADS_ON = false: reward buttons are hidden. */
 const ADS_ON = true;
-const BUILD = '1.1.22-vk';
+const BUILD = '1.1.23-vk';
 const Platform = (() => {
   const SAVE_KEY = 'rabbit_save';                       // one JSON blob in the portal's cloud storage
   const tag = s => !!document.querySelector(`script[src*="${s}"]`);
@@ -333,14 +335,25 @@ const Platform = (() => {
   // Outside VK a call may never answer, so every call has its own time limit.
   const vkSend = (m, p, ms) => vk ? Promise.race([vk.send(m, p || {}), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms || 3000))]).catch(e => { note(m + ' failed'); throw e; }) : Promise.reject(new Error('no vk'));
   let vkReward = false, vkChecked = 0;
+  // VK sometimes has no ad to give (seen on phones after wave 12): then ShowNativeAds may never answer.
+  // So an interstitial is shown only if VK says one is ready, and every ad call has a time limit.
   function vkCheck() {
     vkChecked = Date.now();
     vkSend('VKWebAppCheckNativeAds', { ad_format: 'reward' }, 8000).then(r => { vkReward = !!(r && r.result); }, () => { vkReward = false; });
     vkSend('VKWebAppCheckNativeAds', { ad_format: 'interstitial' }, 8000).catch(() => {});
   }
   function vkAd(kind) {
-    busy = true; adMute(true);
-    return vkSend('VKWebAppShowNativeAds', { ad_format: kind === 'rewarded' ? 'reward' : 'interstitial' }, 120000)
+    const fmt = kind === 'rewarded' ? 'reward' : 'interstitial';
+    const ready = kind === 'rewarded' ? Promise.resolve(true)
+      : vkSend('VKWebAppCheckNativeAds', { ad_format: 'interstitial' }, 2500).then(r => !!(r && r.result), () => false);
+    return ready.then(ok => {
+      if (!ok) { note('ad interstitial: none ready, skipped'); vkCheck(); return false; }
+      busy = true; adMute(true);
+      return vkShow(fmt, kind);
+    });
+  }
+  function vkShow(fmt, kind) {
+    return vkSend('VKWebAppShowNativeAds', { ad_format: fmt }, kind === 'rewarded' ? 75000 : 35000)
       .then(r => !!(r && r.result), () => false)
       .then(ok => { busy = false; adMute(false); note('ad ' + kind + ' ' + ok); if (paused && pauseFromAd) setPause(false); vkCheck(); return ok; });
   }
@@ -419,6 +432,7 @@ const Platform = (() => {
     hadInput: false,                                   // gameplay events only after the player's first input
     get name() { return name; },
     get busy() { return busy; },
+    abandonAd() { if (busy) { busy = false; adMute(false); note('ad call abandoned by the player'); } }, // the ad call hung: give the game its sound and control back
     get paused() { return paused; },
     get muted() { return muted; },
     get language() {
@@ -1864,6 +1878,18 @@ function showBreak() {
   updateCarrots();
   show(betweenEl);
 }
+// Safety net for ads: if the platform never answers (no ad loaded, a stuck SDK), the player is never trapped —
+// after 7 s a "Next ▶" button appears; a real ad covers the game, so the button is only reachable when nothing is shown.
+function adGate(p, fallback) {
+  const b = $('adSkip');
+  return new Promise(res => {
+    let done = false;
+    const t = setTimeout(() => { if (!done && game.state === 'ad') b.classList.remove('hidden'); }, 7000);
+    const fin = v => { if (done) return; done = true; clearTimeout(t); b.classList.add('hidden'); b.onclick = null; res(v); };
+    b.onclick = () => { Platform.abandonAd(); fin(fallback); };
+    Promise.resolve(p).then(fin, () => fin(fallback));
+  });
+}
 function proceedWave() { hide(betweenEl); nextWave(); game.state = 'play'; Platform.start(); }
 function pauseGame() { if (game.state !== 'play') return; game.state = 'pause'; pointer.down = false; Platform.stop(); Sound.duck(0); show(pauseEl); } // pause = full silence
 function resumeGame() { if (game.state !== 'pause') return; hide(pauseEl); game.state = 'play'; Platform.start(); Sound.duck(1); }
@@ -2018,7 +2044,7 @@ $('btnShopBack').addEventListener('click', () => hide(shopEl));
 $('btnDouble').addEventListener('click', () => {
   const b = $('btnDouble'); if (game.doubled || game.state !== 'over') return;
   b.disabled = true; game.state = 'ad';
-  Platform.rewarded().then(ok => {
+  adGate(Platform.rewarded(), false).then(ok => {
     game.state = 'over'; b.disabled = false;
     if (ok) { game.doubled = true; game.bonusCarrots = game.carrotsRun; addCarrots(game.bonusCarrots); updateCarrots(true); $('ovCarrots').textContent = game.carrotsRun + game.bonusCarrots; Sound.power(); }
     b.classList.add('hidden');
@@ -2073,12 +2099,12 @@ $('btnNext').addEventListener('click', () => {
   if (game.state !== 'break') return;
   Sound.ensure(); hide(betweenEl); game.state = 'ad';
   // ad between waves: after wave 6 and then every 3rd wave (6, 9, 12, 15, …) — early waves stay ad-free
-  if (game.wave >= 6 && (game.wave - 6) % 3 === 0) Platform.interstitial().then(proceedWave); else proceedWave();
+  if (game.wave >= 6 && (game.wave - 6) % 3 === 0) adGate(Platform.interstitial(), false).then(proceedWave); else proceedWave();
 });
 $('btnLife').addEventListener('click', () => {
   if (game.state !== 'break') return;
   const b = $('btnLife'); b.disabled = true; hide(betweenEl); game.state = 'ad';
-  Platform.rewarded().then(ok => {
+  adGate(Platform.rewarded(), false).then(ok => {
     if (ok) {
       game.lives = Math.min(game.lives + 1, 5); updateHud(); Sound.power();
       proceedWave(); // no regular ad right after a rewarded one
@@ -2092,7 +2118,7 @@ $('btnRestart').addEventListener('click', () => {
 });
 $('btnContinue').addEventListener('click', () => {
   const btn = $('btnContinue'); btn.disabled = true; game.state = 'ad';
-  Platform.rewarded().then(ok => {
+  adGate(Platform.rewarded(), false).then(ok => {
     btn.disabled = false;
     if (ok) {
       game.continues++; game.lives = 1; game.ending = false; hide(overEl);
