@@ -52,6 +52,7 @@ h2{margin:0 0 14px;font-size:32px;line-height:1.1;color:#2563a8}
 .stats span{display:block;font-size:13px;color:#5a7699}
 .stats b{display:block;font-size:26px;color:#1e3a5f}
 .newrec{font-weight:800;color:#e23b4e;font-size:20px;margin:0 0 10px}
+.nearrec{font-weight:800;color:#d9631e;font-size:18px;margin:0 0 10px}
 #hud{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;z-index:6;pointer-events:none;
   padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
 .pill{background:rgba(255,255,255,.88);border-radius:999px;padding:6px 14px;font-weight:800;color:#1e3a5f;font-size:18px;
@@ -118,7 +119,7 @@ body.frozen *{animation-play-state:paused!important}
   .btn.same{width:min(260px,100%)}
   .rows{grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px}.rows div{padding:5px 12px;font-size:15px}.rows b{font-size:16px}
   .stats{margin-bottom:6px}.stats div{padding:4px}.stats b{font-size:20px}
-  .newrec{font-size:16px;margin-bottom:4px}.carrotline{font-size:17px;margin-bottom:2px}
+  .newrec,.nearrec{font-size:16px;margin-bottom:4px}.carrotline{font-size:17px;margin-bottom:2px}
   .langbtn{margin-top:4px;min-height:40px;padding:6px 14px}.shophint{margin:4px 0}
   .items{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
 }
@@ -203,6 +204,7 @@ body.frozen *{animation-play-state:paused!important}
       <div><span data-i18n="best">Best</span><b id="ovBest">0</b></div>
     </div>
     <div id="ovNew" class="newrec hidden" data-i18n="newRecord">New record!</div>
+    <div id="ovNear" class="nearrec hidden"></div>
     <div class="carrotline"><svg class="carrot" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5 10 9.6q2.6-2.2 4.6-.3 1.9 2-.3 4.6z" fill="#ff8a2a"/><path d="M7 15.5l2 1M9.5 12.2l2 1" stroke="#d9631e" stroke-width="1.2" stroke-linecap="round"/><path d="M13.8 9.6Q14.6 4 19 2.8q-1.4 4.3-5.2 6.8zM14.4 10.2q4.9-2.3 7.3.4-4.3 1.7-7.3-.4z" fill="#2fa35a"/></svg><span>+<b id="ovCarrots">0</b></span></div>
     <button class="btn green same" id="btnRestart" data-i18n="again">Play again</button>
     <button class="btn ad same" id="btnContinue"><svg class="adico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3.5" fill="#ffffff"/><path d="M10 9l5 3-5 3z" fill="#1f5fa3"/></svg><span data-i18n="continueAd">Continue (watch an ad)</span></button>
@@ -220,7 +222,7 @@ body.frozen *{animation-play-state:paused!important}
    No SDK tag at all (local testing, public link) = DEV: rewards are granted at once.
    SDK tag present but SDK missing (ad blocker) or ADS_ON = false: reward buttons are hidden. */
 const ADS_ON = true;
-const BUILD = '1.1.17-vk';
+const BUILD = '1.1.22-vk';
 const Platform = (() => {
   const SAVE_KEY = 'rabbit_save';                       // one JSON blob in the portal's cloud storage
   const tag = s => !!document.querySelector(`script[src*="${s}"]`);
@@ -631,14 +633,14 @@ const I18N = {
     score: 'Score', saved: 'Saved', newRecord: 'New record!',
     continueAd: 'Continue (watch an ad)', again: 'Play again', scoreSmall: 'score',
     wave: 'Wave {n}', savedRabbits: 'Rabbits saved', music: 'Music', sounds: 'Sounds',
-    saveBunnies: 'Save the bunnies!', wolvesTougher: 'Tougher wolves: {n} hits', moreWolves: 'More wolves!',
-    bonus: 'Bonus +{n}', savedPop: 'Saved!', triplePop: '3 snowflakes!',
+    saveBunnies: 'Save the bunnies!', wolvesTougher: 'Tougher wolves: {n} hits', moreWolves: 'More wolves!', toRecord: 'Only {n} points to your record!',
+    bonus: 'Bonus +{n}', savedPop: 'Saved!', triplePop: '{n} snowflakes!',
     tutTitle: 'A bonus!', tutHit: 'Hit it with a snowflake', tutLife: 'to get +1 life!',
     tutTriple: 'to throw 3 snowflakes at once!', tutDuration: 'Lasts 8 seconds',
     hint1: 'Tap to throw snowflakes', hint2: 'Hit the wolf — save the bunny!',
     waveBonus: 'Wave bonus', lives: 'Lives', retry: 'One more try!', wolvesFled: 'The wolves ran away',
     tapWolf: 'Hit the wolf!', great: 'Great!', rabbitSaved: 'Bunny saved!',
-    newFox: 'New enemy: the sly fox!', newThief: 'Careful: foxes hide behind rocks!',
+    newFox: 'New enemy: the sly fox!', newThief: 'Careful: foxes hide behind rocks!', doubleThrow: 'Now 2 snowflakes per throw!',
     foxTip1: 'The sly fox dodges!', foxTip2: 'Throw two snowflakes in a row!', thiefTip1: 'Thief fox!', thiefTip2: 'Hit her — protect the bunny!', dodged: 'Dodged!',
     shop: 'Shop', hats: 'Hats', shots: 'Snowflakes', select: 'Select', selected: 'Selected', back: 'Back', carrots: 'Carrots', doubleAd: 'Double carrots (watch an ad)',
     shopHint: 'You have enough carrots for something new — visit the shop!',
@@ -653,14 +655,14 @@ const I18N = {
     score: 'Очки', saved: 'Спасено', newRecord: 'Новый рекорд!',
     continueAd: 'Продолжить (реклама)', again: 'Ещё раз', scoreSmall: 'очки',
     wave: 'Волна {n}', savedRabbits: 'Спасено зайцев', music: 'Музыка', sounds: 'Звуки',
-    saveBunnies: 'Спаси зайчиков!', wolvesTougher: 'Волки крепче: {n} попадания', moreWolves: 'Волков всё больше!',
-    bonus: 'Бонус +{n}', savedPop: 'Спасён!', triplePop: 'По 3 снежинки!',
+    saveBunnies: 'Спаси зайчиков!', wolvesTougher: 'Волки крепче: {n} попадания', moreWolves: 'Волков всё больше!', toRecord: 'До рекорда осталось: {n}!',
+    bonus: 'Бонус +{n}', savedPop: 'Спасён!', triplePop: 'По {n} снежинки!',
     tutTitle: 'Это бонус!', tutHit: 'Попади в него снежинкой', tutLife: 'и получишь +1 жизнь!',
     tutTriple: 'и будешь бросать по 3 снежинки!', tutDuration: 'Действует 8 секунд',
     hint1: 'Нажимай, чтобы бросать снежинки', hint2: 'Попади в волка — спаси зайца!',
     waveBonus: 'Бонус за волну', lives: 'Жизни', retry: 'Ещё попытка!', wolvesFled: 'Волки разбежались',
     tapWolf: 'Нажми на волка!', great: 'Отлично!', rabbitSaved: 'Заяц спасён!',
-    newFox: 'Новый враг: хитрая лиса!', newThief: 'Осторожно: за камнями прячутся лисы!',
+    newFox: 'Новый враг: хитрая лиса!', newThief: 'Осторожно: за камнями прячутся лисы!', doubleThrow: 'Теперь 2 снежинки за бросок!',
     foxTip1: 'Хитрая лиса увернётся!', foxTip2: 'Бросай две снежинки подряд!', thiefTip1: 'Лиса-воровка!', thiefTip2: 'Попади в неё — защити зайца!', dodged: 'Увернулась!',
     shop: 'Магазин', hats: 'Шапки', shots: 'Снежинки', select: 'Выбрать', selected: 'Выбрано', back: 'Назад', carrots: 'Морковки', doubleAd: 'Удвоить морковки (реклама)',
     shopHint: 'Хватает морковок на обновку — загляни в магазин!',
@@ -675,14 +677,14 @@ const I18N = {
     score: 'Pontos', saved: 'Salvos', newRecord: 'Novo recorde!',
     continueAd: 'Continuar (ver anúncio)', again: 'Jogar de novo', scoreSmall: 'pontos',
     wave: 'Onda {n}', savedRabbits: 'Coelhos salvos', music: 'Música', sounds: 'Sons',
-    saveBunnies: 'Salve os coelhinhos!', wolvesTougher: 'Lobos mais fortes: {n} acertos', moreWolves: 'Mais lobos!',
-    bonus: 'Bônus +{n}', savedPop: 'Salvo!', triplePop: '3 flocos!',
+    saveBunnies: 'Salve os coelhinhos!', wolvesTougher: 'Lobos mais fortes: {n} acertos', moreWolves: 'Mais lobos!', toRecord: 'Faltam {n} pontos para o recorde!',
+    bonus: 'Bônus +{n}', savedPop: 'Salvo!', triplePop: '{n} flocos!',
     tutTitle: 'É um bônus!', tutHit: 'Acerte-o com um floco de neve', tutLife: 'e ganhe +1 vida!',
     tutTriple: 'e jogue 3 flocos de uma vez!', tutDuration: 'Dura 8 segundos',
     hint1: 'Toque para jogar flocos de neve', hint2: 'Acerte o lobo — salve o coelho!',
     waveBonus: 'Bônus da onda', lives: 'Vidas', retry: 'Mais uma chance!', wolvesFled: 'Os lobos fugiram',
     tapWolf: 'Acerte o lobo!', great: 'Muito bem!', rabbitSaved: 'Coelho salvo!',
-    newFox: 'Novo inimigo: a raposa esperta!', newThief: 'Cuidado: raposas se escondem atrás das pedras!',
+    newFox: 'Novo inimigo: a raposa esperta!', newThief: 'Cuidado: raposas se escondem atrás das pedras!', doubleThrow: 'Agora 2 flocos por arremesso!',
     foxTip1: 'A raposa esperta desvia!', foxTip2: 'Jogue dois flocos seguidos!', thiefTip1: 'Raposa ladra!', thiefTip2: 'Acerte-a — proteja o coelho!', dodged: 'Desviou!',
     shop: 'Loja', hats: 'Gorros', shots: 'Flocos', select: 'Escolher', selected: 'Escolhido', back: 'Voltar', carrots: 'Cenouras', doubleAd: 'Dobrar cenouras (ver anúncio)',
     shopHint: 'Você já tem cenouras para algo novo — visite a loja!',
@@ -697,14 +699,14 @@ const I18N = {
     score: 'Puan', saved: 'Kurtarılan', newRecord: 'Yeni rekor!',
     continueAd: 'Devam et (reklam izle)', again: 'Tekrar oyna', scoreSmall: 'puan',
     wave: 'Dalga {n}', savedRabbits: 'Kurtarılan tavşan', music: 'Müzik', sounds: 'Sesler',
-    saveBunnies: 'Tavşanları kurtar!', wolvesTougher: 'Kurtlar güçlendi: {n} vuruş', moreWolves: 'Daha çok kurt!',
-    bonus: 'Bonus +{n}', savedPop: 'Kurtarıldı!', triplePop: '3 kar tanesi!',
+    saveBunnies: 'Tavşanları kurtar!', wolvesTougher: 'Kurtlar güçlendi: {n} vuruş', moreWolves: 'Daha çok kurt!', toRecord: 'Rekora {n} puan kaldı!',
+    bonus: 'Bonus +{n}', savedPop: 'Kurtarıldı!', triplePop: '{n} kar tanesi!',
     tutTitle: 'Bu bir bonus!', tutHit: 'Onu kar tanesiyle vur', tutLife: 've +1 can kazan!',
     tutTriple: 've aynı anda 3 kar tanesi at!', tutDuration: '8 saniye sürer',
     hint1: 'Kar tanesi atmak için dokun', hint2: 'Kurdu vur — tavşanı kurtar!',
     waveBonus: 'Dalga bonusu', lives: 'Canlar', retry: 'Bir şans daha!', wolvesFled: 'Kurtlar kaçtı',
     tapWolf: 'Kurdu vur!', great: 'Harika!', rabbitSaved: 'Tavşan kurtarıldı!',
-    newFox: 'Yeni düşman: kurnaz tilki!', newThief: 'Dikkat: tilkiler taşların arkasına saklanıyor!',
+    newFox: 'Yeni düşman: kurnaz tilki!', newThief: 'Dikkat: tilkiler taşların arkasına saklanıyor!', doubleThrow: 'Artık her atışta 2 kar tanesi!',
     foxTip1: 'Kurnaz tilki kaçar!', foxTip2: 'Art arda iki kar tanesi at!', thiefTip1: 'Hırsız tilki!', thiefTip2: 'Onu vur — tavşanı koru!', dodged: 'Kaçtı!',
     shop: 'Mağaza', hats: 'Şapkalar', shots: 'Kar taneleri', select: 'Seç', selected: 'Seçili', back: 'Geri', carrots: 'Havuçlar', doubleAd: 'Havuçları ikiye katla (reklam izle)',
     shopHint: 'Yeni bir şey için yeterli havucun var — mağazaya göz at!',
@@ -719,14 +721,14 @@ const I18N = {
     score: 'Puntos', saved: 'Salvados', newRecord: '¡Nuevo récord!',
     continueAd: 'Continuar (ver anuncio)', again: 'Jugar otra vez', scoreSmall: 'puntos',
     wave: 'Oleada {n}', savedRabbits: 'Conejos salvados', music: 'Música', sounds: 'Sonidos',
-    saveBunnies: '¡Salva a los conejitos!', wolvesTougher: 'Lobos más fuertes: {n} golpes', moreWolves: '¡Más lobos!',
-    bonus: 'Bonus +{n}', savedPop: '¡Salvado!', triplePop: '¡3 copos!',
+    saveBunnies: '¡Salva a los conejitos!', wolvesTougher: 'Lobos más fuertes: {n} golpes', moreWolves: '¡Más lobos!', toRecord: '¡Te faltan {n} puntos para el récord!',
+    bonus: 'Bonus +{n}', savedPop: '¡Salvado!', triplePop: '¡{n} copos!',
     tutTitle: '¡Es un bonus!', tutHit: '¡Golpéalo con un copo de nieve', tutLife: 'y gana +1 vida!',
     tutTriple: 'y lanza 3 copos a la vez!', tutDuration: 'Dura 8 segundos',
     hint1: 'Toca para lanzar copos de nieve', hint2: '¡Golpea al lobo y salva al conejo!',
     waveBonus: 'Bonus de oleada', lives: 'Vidas', retry: '¡Otro intento!', wolvesFled: 'Los lobos huyeron',
     tapWolf: '¡Dale al lobo!', great: '¡Genial!', rabbitSaved: '¡Conejo salvado!',
-    newFox: '¡Nuevo enemigo: el zorro astuto!', newThief: '¡Cuidado: hay zorros escondidos tras las rocas!',
+    newFox: '¡Nuevo enemigo: el zorro astuto!', newThief: '¡Cuidado: hay zorros escondidos tras las rocas!', doubleThrow: '¡Ahora 2 copos por lanzamiento!',
     foxTip1: '¡El zorro astuto esquiva!', foxTip2: '¡Lanza dos copos seguidos!', thiefTip1: '¡Zorro ladrón!', thiefTip2: '¡Dale y protege al conejo!', dodged: '¡Esquivó!',
     shop: 'Tienda', hats: 'Gorros', shots: 'Copos', select: 'Elegir', selected: 'Elegido', back: 'Volver', carrots: 'Zanahorias', doubleAd: 'Duplicar zanahorias (ver anuncio)',
     shopHint: '¡Ya tienes zanahorias para algo nuevo: visita la tienda!',
@@ -741,14 +743,14 @@ const I18N = {
     score: 'Score', saved: 'Sauvés', newRecord: 'Nouveau record' + NB + '!',
     continueAd: 'Continuer (voir une pub)', again: 'Rejouer', scoreSmall: 'score',
     wave: 'Vague {n}', savedRabbits: 'Lapins sauvés', music: 'Musique', sounds: 'Sons',
-    saveBunnies: 'Sauve les lapins' + NB + '!', wolvesTougher: 'Loups plus coriaces' + NB + ': {n} coups', moreWolves: 'Encore plus de loups' + NB + '!',
-    bonus: 'Bonus +{n}', savedPop: 'Sauvé' + NB + '!', triplePop: '3 flocons' + NB + '!',
+    saveBunnies: 'Sauve les lapins' + NB + '!', wolvesTougher: 'Loups plus coriaces' + NB + ': {n} coups', moreWolves: 'Encore plus de loups' + NB + '!', toRecord: 'Plus que {n} points pour ton record' + NB + '!',
+    bonus: 'Bonus +{n}', savedPop: 'Sauvé' + NB + '!', triplePop: '{n} flocons' + NB + '!',
     tutTitle: 'C’est un bonus' + NB + '!', tutHit: 'Touche-le avec un flocon', tutLife: 'et gagne +1 vie' + NB + '!',
     tutTriple: 'et lance 3 flocons à la fois' + NB + '!', tutDuration: 'Dure 8 secondes',
     hint1: 'Touche l’écran pour lancer des flocons', hint2: 'Touche le loup — sauve le lapin' + NB + '!',
     waveBonus: 'Bonus de vague', lives: 'Vies', retry: 'Encore un essai' + NB + '!', wolvesFled: 'Les loups se sont enfuis',
     tapWolf: 'Vise le loup' + NB + '!', great: 'Bravo' + NB + '!', rabbitSaved: 'Lapin sauvé' + NB + '!',
-    newFox: 'Nouvel ennemi' + NB + ': le renard rusé' + NB + '!', newThief: 'Attention' + NB + ': des renards se cachent derrière les rochers' + NB + '!',
+    newFox: 'Nouvel ennemi' + NB + ': le renard rusé' + NB + '!', newThief: 'Attention' + NB + ': des renards se cachent derrière les rochers' + NB + '!', doubleThrow: 'Maintenant 2 flocons par lancer' + NB + '!',
     foxTip1: 'Le renard rusé esquive' + NB + '!', foxTip2: 'Lance deux flocons d’affilée' + NB + '!', thiefTip1: 'Renard voleur' + NB + '!', thiefTip2: 'Touche-le — protège le lapin' + NB + '!', dodged: 'Esquivé' + NB + '!',
     shop: 'Boutique', hats: 'Bonnets', shots: 'Flocons', select: 'Choisir', selected: 'Choisi', back: 'Retour', carrots: 'Carottes', doubleAd: 'Doubler les carottes (voir une pub)',
     shopHint: 'Tu as assez de carottes pour une nouveauté — va voir la boutique' + NB + '!',
@@ -763,14 +765,14 @@ const I18N = {
     score: 'Punkte', saved: 'Gerettet', newRecord: 'Neuer Rekord!',
     continueAd: 'Weiterspielen (Werbung)', again: 'Nochmal', scoreSmall: 'Punkte',
     wave: 'Welle {n}', savedRabbits: 'Gerettete Hasen', music: 'Musik', sounds: 'Geräusche',
-    saveBunnies: 'Rette die Häschen!', wolvesTougher: 'Stärkere Wölfe: {n} Treffer', moreWolves: 'Immer mehr Wölfe!',
-    bonus: 'Bonus +{n}', savedPop: 'Gerettet!', triplePop: '3 Flocken!',
+    saveBunnies: 'Rette die Häschen!', wolvesTougher: 'Stärkere Wölfe: {n} Treffer', moreWolves: 'Immer mehr Wölfe!', toRecord: 'Nur noch {n} Punkte bis zum Rekord!',
+    bonus: 'Bonus +{n}', savedPop: 'Gerettet!', triplePop: '{n} Flocken!',
     tutTitle: 'Ein Bonus!', tutHit: 'Triff ihn mit einer Schneeflocke', tutLife: 'und erhalte +1 Leben!',
     tutTriple: 'und wirf 3 Flocken auf einmal!', tutDuration: 'Hält 8 Sekunden',
     hint1: 'Tippe, um Schneeflocken zu werfen', hint2: 'Triff den Wolf — rette den Hasen!',
     waveBonus: 'Wellenbonus', lives: 'Leben', retry: 'Noch ein Versuch!', wolvesFled: 'Die Wölfe sind geflohen',
     tapWolf: 'Triff den Wolf!', great: 'Super!', rabbitSaved: 'Hase gerettet!',
-    newFox: 'Neuer Gegner: der schlaue Fuchs!', newThief: 'Vorsicht: Füchse verstecken sich hinter Steinen!',
+    newFox: 'Neuer Gegner: der schlaue Fuchs!', newThief: 'Vorsicht: Füchse verstecken sich hinter Steinen!', doubleThrow: 'Jetzt 2 Flocken pro Wurf!',
     foxTip1: 'Der schlaue Fuchs weicht aus!', foxTip2: 'Wirf zwei Flocken hintereinander!', thiefTip1: 'Diebischer Fuchs!', thiefTip2: 'Triff ihn — schütze den Hasen!', dodged: 'Ausgewichen!',
     shop: 'Shop', hats: 'Mützen', shots: 'Schneeflocken', select: 'Wählen', selected: 'Gewählt', back: 'Zurück', carrots: 'Karotten', doubleAd: 'Karotten verdoppeln (Werbung)',
     shopHint: 'Du hast genug Karotten für etwas Neues — schau in den Shop!',
@@ -785,14 +787,14 @@ const I18N = {
     score: 'Punti', saved: 'Salvati', newRecord: 'Nuovo record!',
     continueAd: 'Continua (guarda la pubblicità)', again: 'Gioca ancora', scoreSmall: 'punti',
     wave: 'Ondata {n}', savedRabbits: 'Conigli salvati', music: 'Musica', sounds: 'Suoni',
-    saveBunnies: 'Salva i coniglietti!', wolvesTougher: 'Lupi più forti: {n} colpi', moreWolves: 'Sempre più lupi!',
-    bonus: 'Bonus +{n}', savedPop: 'Salvato!', triplePop: '3 fiocchi!',
+    saveBunnies: 'Salva i coniglietti!', wolvesTougher: 'Lupi più forti: {n} colpi', moreWolves: 'Sempre più lupi!', toRecord: 'Mancano {n} punti al record!',
+    bonus: 'Bonus +{n}', savedPop: 'Salvato!', triplePop: '{n} fiocchi!',
     tutTitle: 'È un bonus!', tutHit: 'Colpiscilo con un fiocco di neve', tutLife: 'e ottieni +1 vita!',
     tutTriple: 'e lancia 3 fiocchi insieme!', tutDuration: 'Dura 8 secondi',
     hint1: 'Tocca per lanciare fiocchi di neve', hint2: 'Colpisci il lupo — salva il coniglio!',
     waveBonus: 'Bonus ondata', lives: 'Vite', retry: 'Un altro tentativo!', wolvesFled: 'I lupi sono scappati',
     tapWolf: 'Colpisci il lupo!', great: 'Ottimo!', rabbitSaved: 'Coniglio salvato!',
-    newFox: 'Nuovo nemico: la volpe furba!', newThief: 'Attenzione: le volpi si nascondono dietro i sassi!',
+    newFox: 'Nuovo nemico: la volpe furba!', newThief: 'Attenzione: le volpi si nascondono dietro i sassi!', doubleThrow: 'Ora 2 fiocchi per lancio!',
     foxTip1: 'La volpe furba schiva!', foxTip2: 'Lancia due fiocchi di fila!', thiefTip1: 'Volpe ladra!', thiefTip2: 'Colpiscila — proteggi il coniglio!', dodged: 'Schivato!',
     shop: 'Negozio', hats: 'Cappelli', shots: 'Fiocchi', select: 'Scegli', selected: 'Scelto', back: 'Indietro', carrots: 'Carote', doubleAd: 'Raddoppia le carote (guarda la pubblicità)',
     shopHint: 'Hai abbastanza carote per qualcosa di nuovo — visita il negozio!',
@@ -807,14 +809,14 @@ const I18N = {
     score: '得分', saved: '已救', newRecord: '新纪录！',
     continueAd: '继续（看广告）', again: '再玩一次', scoreSmall: '分',
     wave: '第{n}波', savedRabbits: '救下的兔子', music: '音乐', sounds: '音效',
-    saveBunnies: '拯救小兔子！', wolvesTougher: '狼变强了：要击中{n}次', moreWolves: '狼越来越多！',
-    bonus: '奖励 +{n}', savedPop: '得救了！', triplePop: '3片雪花！',
+    saveBunnies: '拯救小兔子！', wolvesTougher: '狼变强了：要击中{n}次', moreWolves: '狼越来越多！', toRecord: '距离纪录只差{n}分！',
+    bonus: '奖励 +{n}', savedPop: '得救了！', triplePop: '{n}片雪花！',
     tutTitle: '这是奖励！', tutHit: '用雪花击中它', tutLife: '就能获得+1条命！',
     tutTriple: '就能一次扔出3片雪花！', tutDuration: '持续8秒',
     hint1: '点击屏幕扔出雪花', hint2: '击中狼，拯救兔子！',
     waveBonus: '本波奖励', lives: '生命', retry: '再试一次！', wolvesFled: '狼群逃跑了',
     tapWolf: '击中狼！', great: '太棒了！', rabbitSaved: '兔子得救了！',
-    newFox: '新敌人：狡猾的狐狸！', newThief: '小心：狐狸躲在石头后面！',
+    newFox: '新敌人：狡猾的狐狸！', newThief: '小心：狐狸躲在石头后面！', doubleThrow: '现在每次扔2片雪花！',
     foxTip1: '狡猾的狐狸会躲开！', foxTip2: '连续扔两片雪花！', thiefTip1: '小偷狐狸！', thiefTip2: '击中它，保护兔子！', dodged: '躲开了！',
     shop: '商店', hats: '帽子', shots: '雪花', select: '选择', selected: '已选择', back: '返回', carrots: '胡萝卜', doubleAd: '胡萝卜翻倍（看广告）',
     shopHint: '胡萝卜够买新东西了——去商店看看吧！',
@@ -829,14 +831,14 @@ const I18N = {
     score: 'スコア', saved: '救出', newRecord: '新記録！',
     continueAd: 'つづける（広告を見る）', again: 'もう一度', scoreSmall: 'スコア',
     wave: 'ウェーブ{n}', savedRabbits: '救ったうさぎ', music: '音楽', sounds: '効果音',
-    saveBunnies: 'うさぎを救おう！', wolvesTougher: 'オオカミが強くなった：{n}回当てよう', moreWolves: 'オオカミが増えてきた！',
-    bonus: 'ボーナス +{n}', savedPop: '救出！', triplePop: '雪の結晶×3！',
+    saveBunnies: 'うさぎを救おう！', wolvesTougher: 'オオカミが強くなった：{n}回当てよう', moreWolves: 'オオカミが増えてきた！', toRecord: 'ベストまであと{n}点！',
+    bonus: 'ボーナス +{n}', savedPop: '救出！', triplePop: '雪の結晶×{n}！',
     tutTitle: 'ボーナスだ！', tutHit: '雪の結晶を当てると', tutLife: 'ライフが+1！',
     tutTriple: '一度に3つ投げられる！', tutDuration: '効果は8秒間',
     hint1: 'タップで雪の結晶を投げよう', hint2: 'オオカミに当てて、うさぎを救え！',
     waveBonus: 'ウェーブボーナス', lives: 'ライフ', retry: 'もう一回！', wolvesFled: 'オオカミが逃げた',
     tapWolf: 'オオカミをねらえ！', great: 'すごい！', rabbitSaved: 'うさぎを救った！',
-    newFox: '新しい敵：ずるいキツネ！', newThief: '気をつけて：岩の後ろにキツネがかくれている！',
+    newFox: '新しい敵：ずるいキツネ！', newThief: '気をつけて：岩の後ろにキツネがかくれている！', doubleThrow: '一度に2つ投げられる！',
     foxTip1: 'ずるいキツネはよける！', foxTip2: '雪の結晶を2つ続けて投げよう！', thiefTip1: 'どろぼうキツネ！', thiefTip2: '当てて、うさぎを守れ！', dodged: 'よけられた！',
     shop: 'ショップ', hats: 'ぼうし', shots: '雪の結晶', select: '選ぶ', selected: '使用中', back: 'もどる', carrots: 'ニンジン', doubleAd: 'ニンジン2倍（広告を見る）',
     shopHint: 'ニンジンで新しいアイテムが買えるよ。ショップをのぞいてみよう！',
@@ -851,14 +853,14 @@ const I18N = {
     score: '점수', saved: '구출', newRecord: '새 기록!',
     continueAd: '계속하기 (광고 보기)', again: '다시 하기', scoreSmall: '점수',
     wave: '{n}웨이브', savedRabbits: '구한 토끼', music: '음악', sounds: '효과음',
-    saveBunnies: '토끼들을 구해요!', wolvesTougher: '늑대가 강해졌어요: {n}번 맞히기', moreWolves: '늑대가 더 많아져요!',
-    bonus: '보너스 +{n}', savedPop: '구출!', triplePop: '눈송이 3개!',
+    saveBunnies: '토끼들을 구해요!', wolvesTougher: '늑대가 강해졌어요: {n}번 맞히기', moreWolves: '늑대가 더 많아져요!', toRecord: '최고 기록까지 {n}점 남았어요!',
+    bonus: '보너스 +{n}', savedPop: '구출!', triplePop: '눈송이 {n}개!',
     tutTitle: '보너스예요!', tutHit: '눈송이로 맞히면', tutLife: '생명 +1!',
     tutTriple: '한 번에 눈송이 3개를 던져요!', tutDuration: '8초 동안 지속',
     hint1: '탭해서 눈송이를 던지세요', hint2: '늑대를 맞혀 토끼를 구하세요!',
     waveBonus: '웨이브 보너스', lives: '생명', retry: '한 번 더!', wolvesFled: '늑대들이 도망갔어요',
     tapWolf: '늑대를 맞혀요!', great: '잘했어요!', rabbitSaved: '토끼를 구했어요!',
-    newFox: '새로운 적: 꾀 많은 여우!', newThief: '조심하세요: 바위 뒤에 여우가 숨어 있어요!',
+    newFox: '새로운 적: 꾀 많은 여우!', newThief: '조심하세요: 바위 뒤에 여우가 숨어 있어요!', doubleThrow: '이제 한 번에 눈송이 2개!',
     foxTip1: '꾀 많은 여우는 피해요!', foxTip2: '눈송이를 연속으로 두 개 던져요!', thiefTip1: '도둑 여우!', thiefTip2: '맞혀서 토끼를 지켜요!', dodged: '피했다!',
     shop: '상점', hats: '모자', shots: '눈송이', select: '선택', selected: '선택됨', back: '뒤로', carrots: '당근', doubleAd: '당근 2배 (광고 보기)',
     shopHint: '당근으로 새 아이템을 살 수 있어요 — 상점에 가 보세요!',
@@ -873,14 +875,14 @@ const I18N = {
     score: 'अंक', saved: 'बचाए', newRecord: 'नया रिकॉर्ड!',
     continueAd: 'जारी रखो (विज्ञापन देखो)', again: 'फिर से खेलो', scoreSmall: 'अंक',
     wave: 'लहर {n}', savedRabbits: 'बचाए गए खरगोश', music: 'संगीत', sounds: 'आवाज़ें',
-    saveBunnies: 'खरगोशों को बचाओ!', wolvesTougher: 'भेड़िये ताकतवर हुए: {n} वार', moreWolves: 'और भेड़िये आ रहे हैं!',
-    bonus: 'बोनस +{n}', savedPop: 'बच गया!', triplePop: '3 स्नोफ्लेक!',
+    saveBunnies: 'खरगोशों को बचाओ!', wolvesTougher: 'भेड़िये ताकतवर हुए: {n} वार', moreWolves: 'और भेड़िये आ रहे हैं!', toRecord: 'रिकॉर्ड से बस {n} अंक दूर!',
+    bonus: 'बोनस +{n}', savedPop: 'बच गया!', triplePop: '{n} स्नोफ्लेक!',
     tutTitle: 'यह बोनस है!', tutHit: 'इस पर स्नोफ्लेक मारो', tutLife: 'और +1 जान पाओ!',
     tutTriple: 'और एक साथ 3 स्नोफ्लेक फेंको!', tutDuration: '8 सेकंड तक',
     hint1: 'स्नोफ्लेक फेंकने के लिए टैप करो', hint2: 'भेड़िये को मारो — खरगोश को बचाओ!',
     waveBonus: 'लहर बोनस', lives: 'जानें', retry: 'एक और मौका!', wolvesFled: 'भेड़िये भाग गए',
     tapWolf: 'भेड़िये पर निशाना लगाओ!', great: 'शाबाश!', rabbitSaved: 'खरगोश बच गया!',
-    newFox: 'नया दुश्मन: चालाक लोमड़ी!', newThief: 'सावधान: पत्थरों के पीछे लोमड़ियाँ छिपी हैं!',
+    newFox: 'नया दुश्मन: चालाक लोमड़ी!', newThief: 'सावधान: पत्थरों के पीछे लोमड़ियाँ छिपी हैं!', doubleThrow: 'अब हर बार 2 स्नोफ्लेक!',
     foxTip1: 'चालाक लोमड़ी बच निकलती है!', foxTip2: 'लगातार दो स्नोफ्लेक फेंको!', thiefTip1: 'चोर लोमड़ी!', thiefTip2: 'उसे मारो — खरगोश को बचाओ!', dodged: 'बच निकली!',
     shop: 'दुकान', hats: 'टोपियाँ', shots: 'स्नोफ्लेक', select: 'चुनो', selected: 'चुना गया', back: 'वापस', carrots: 'गाजरें', doubleAd: 'गाजरें दोगुनी करो (विज्ञापन देखो)',
     shopHint: 'नई चीज़ के लिए गाजरें काफ़ी हैं — दुकान देखो!',
@@ -1330,17 +1332,29 @@ function addScore(n) {
 }
 
 /* ================= Waves ================= */
+const wolfHpFor = n => Math.min(1 + Math.floor(n / 8), 4); // 1 hit on waves 1–7, 2 on 8–15, 3 on 16–23, 4 from 24
+// Wave plan (1.1.21, Gegham's table): wolves and sly foxes per wave are exact numbers — the goal is that a player can go far.
+// Wolves +1 every 2 waves; where the game gets harder (wave 8, 12, 16) the total doesn't grow — a breather.
+const WOLVES = [5, 6, 7, 8, 7, 7, 8, 7, 8, 8, 9, 8, 9, 9, 10, 9, 10, 10, 11, 11];
+const wolvesFor = n => n <= WOLVES.length ? WOLVES[n - 1] : 11 + Math.floor((n - 20) / 2) - (n >= 24 ? 2 : 0); // wave 24 (4 hits, 7 foxes): no growth
+const foxesFor = n => n < 5 ? 0 : n === 5 ? 1 : n < 8 ? 2 : Math.min(3 + Math.floor((n - 8) / 4), 7); // 1 · 2 · 3 from 8 · 4 from 12 · 5 from 16 · 6 from 20 · 7 from 24
 function nextWave() {
   game.wave++;
   const n = game.wave;
-  game.waveTotal = 3 + n * 2;
-  game.maxActive = Math.min(1 + Math.floor(n / 2), 4);
-  game.wolfHp = Math.min(1 + Math.floor((n - 1) / 2), 4);
-  game.speedMul = Math.min(1 + (n - 1) * 0.07, 1.7);
+  const foxes = foxesFor(n);
+  game.waveTotal = wolvesFor(n) + foxes;
+  // which pairs of the wave bring a fox: random places, never the very first pair
+  const slots = []; for (let i = 1; i < game.waveTotal; i++) slots.push(i);
+  for (let i = slots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+  game.foxSlots = slots.slice(0, foxes);
+  // 1.1.18 balance: a gentler ramp so an average run lasts longer (was: +1 hp every 2 waves, +7% speed per wave)
+  game.maxActive = n < 2 ? 1 : n < 8 ? 2 : n < 16 ? 3 : 4;    // predators on the field at once: 1 on wave 1, 2 on 2–7, 3 on 8–15, 4 from 16
+  game.wolfHp = wolfHpFor(n);
+  game.speedMul = Math.min(1 + (n - 1) * 0.05, 1.7);
   Sound.setWave(n);
   game.spawned = 0; game.resolved = 0; game.spawnT = 0.6; game.waveState = 'intro'; game.introT = 1.8; game.foxThisWave = 0;
   if (n >= 9) setupStones();
-  const sub = n === 1 ? T('saveBunnies') : n === 4 ? T('newFox') : n === 9 ? T('newThief') : (game.wolfHp > 1 && game.wolfHp !== Math.min(1 + Math.floor((n - 2) / 2), 4))
+  const sub = n === 1 ? T('saveBunnies') : n === 5 ? T('newFox') : n === 9 ? T('newThief') : n === DOUBLE_WAVE ? T('doubleThrow') : (game.wolfHp > 1 && game.wolfHp !== wolfHpFor(n - 1))
     ? T('wolvesTougher', game.wolfHp) : T('moreWolves');
   game.banner = { text: T('wave', n), sub, t: 0, life: 2.2 };
   Platform.note('wave ' + n + ' start');
@@ -1360,8 +1374,8 @@ function spawnPair() {
   const rx = side < 0 ? -30 * S : W + 30 * S;
   const r = { kind: 'r', x: rx, y, tx: 0, ty: 0, speed: 115 * S * rand(0.95, 1.05) * Math.min(game.speedMul, 1.4), state: 'flee', t: Math.random() * 10, dir: -side, retarget: 0, side: 1, wolf: null };
   const w = { kind: 'w', type: 'wolf', x: rx + side * rand(230, 300) * S, y: clamp(y + rand(-30, 30) * S, groundTop + 18 * S, groundBot), speed: 140 * S * game.speedMul, hp: game.wolfHp, maxHp: game.wolfHp, stun: 0, kb: 0, flash: 0, state: 'chase', t: 0, dir: -side, target: r };
-  // sly fox — from wave 4: one guaranteed per wave, then by chance
-  if (game.wave >= 4 && ((game.foxThisWave === 0 && game.spawned >= 1) || Math.random() < Math.min(0.2 + (game.wave - 4) * 0.05, 0.4))) {
+  // sly fox — an exact number per wave (foxesFor), at the places picked in nextWave
+  if (game.foxSlots && game.foxSlots.includes(game.spawned)) {
     Object.assign(w, { type: 'fox', hp: 1, maxHp: 1, speed: w.speed * 1.05, dodge: 1, dodgeCd: 0, jumpT: 0 });
     r.value = 150; game.foxThisWave++;
   }
@@ -1442,11 +1456,11 @@ function foxDodge(w) {
   w.jy1 = clamp(w.y + dir * rand(60, 90) * S, groundTop + 18 * S, groundBot);
   popup(w.x, w.y - 85 * S, T('dodged'), '#ffb37a', 22 * S); Sound.throw();
 }
-// rocks from wave 9: a thief fox hides behind some of them
+// rocks from wave 9: a thief fox may hide behind one of them (at most 1 per wave)
 function setupStones() {
   if (!stones.length) [[0.18, 0.79], [0.34, 0.835], [0.66, 0.835], [0.82, 0.79]].forEach(([fx, fy]) => stones.push({ kind: 's', fx, fy, y: 0, fox: false, peek: Math.random() * 3 }));
   let n = 0;
-  for (const st of stones) { st.fox = n < 2 && Math.random() < 0.35; if (st.fox) n++; }
+  for (const st of stones) { st.fox = n < 1 && Math.random() < 0.35; if (st.fox) n++; }
 }
 function emergeThief(st, r) {
   st.fox = false;
@@ -1459,7 +1473,7 @@ function emergeThief(st, r) {
 function takePower(p) {
   burst(p.x, p.y + p.bob, p.type === 'heart' ? '#ff8aa0' : '#9fd4ff', 18);
   if (p.type === 'heart') { game.lives = Math.min(game.lives + 1, 5); popup(p.x, p.y, '+♥', '#ff4d6d', 32 * S); }
-  else { game.triple = 8; popup(p.x, p.y, T('triplePop'), '#9fd4ff', 26 * S); }
+  else { game.triple = 8; popup(p.x, p.y, T('triplePop', bonusFlakes()), '#9fd4ff', 26 * S); }
   Sound.power(); updateHud();
 }
 /* ---- Tutorial on the first appearance of a bonus ---- */
@@ -1544,11 +1558,18 @@ function aimUpdate() {
   player.side = pointer.x < playerX ? -1 : 1; // throw with the arm on the target's side
   player.aim = Math.atan2(pointer.y - (playerY - 54 * sc), pointer.x - (playerX + 14 * player.side * sc));
 }
+const DOUBLE_WAVE = 12; let throwId = 0;
+const bonusFlakes = () => game.wave >= DOUBLE_WAVE ? 4 : 3;
 function fire() {
   const sc = S * 1.15, a0 = player.aim;
   const hx = playerX + (14 * player.side + Math.cos(a0) * 26) * sc, hy = playerY + (-54 + Math.sin(a0) * 26) * sc, v = 820 * S;
-  const spread = game.triple > 0 ? [-0.16, 0, 0.16] : [0];
-  for (const da of spread) { const a = a0 + da; flakes.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, life: 1.6, r: 13 * S }); }
+  // from wave 12: 2 snowflakes in the hand, the bonus gives 4 (before: 1 and 3)
+  const dbl = game.wave >= DOUBLE_WAVE, bonus = game.triple > 0;
+  const spread = bonus ? (dbl ? [-0.24, -0.08, 0.08, 0.24] : [-0.16, 0, 0.16]) : (dbl ? [-0.09, 0.09] : [0]);
+  // a plain double throw hits each enemy at most once and the sly fox dodges the whole throw — so tough wolves stay tough;
+  // the bonus throw stays strong: its snowflakes can all hit
+  const tid = ++throwId, once = dbl && !bonus;
+  for (const da of spread) { const a = a0 + da; flakes.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, life: 1.6, r: 13 * S, tid, once }); }
   game.cool = 0.24; player.throwT = 0.14; Sound.throw();
 }
 
@@ -1656,13 +1677,13 @@ function update(dt) {
     if (f.life <= 0 || f.x < -40 || f.x > W + 40 || f.y < -40 || f.y > H + 40) { flakes.splice(i, 1); continue; }
     if (Math.random() < 0.5) particles.push({ type: 'dot', x: f.x, y: f.y, vx: 0, vy: 0, g: 0, life: 0.3, max: 0.3, r: f.r * 0.3, color: 'rgba(200,230,255,0.9)' });
     for (const w of wolves) {
-      if ((w.state !== 'chase' && w.state !== 'emerge') || f.ignore === w) continue;
+      if ((w.state !== 'chase' && w.state !== 'emerge') || f.ignore === w || (f.once && w.lastTid === f.tid)) continue;
       const small = w.type !== 'wolf', sc = depth(w.y) * S * (small ? 0.85 : 1);
       const cx = w.x + 5 * sc * w.dir, cy = w.y - (small ? 40 : 45) * sc + foxHop(w);
       const dx = (f.x - cx) / (60 * sc + f.r), dy = (f.y - cy) / (38 * sc + f.r);
       if (dx * dx + dy * dy < 1) {
-        if (w.type === 'fox' && w.dodge > 0 && w.jumpT <= 0) { foxDodge(w); f.ignore = w; continue; } // dodged — the snowflake flies on
-        hitWolf(w, f); flakes.splice(i, 1); continue outer;
+        if (w.type === 'fox' && w.dodge > 0 && w.jumpT <= 0) { foxDodge(w); f.ignore = w; w.lastTid = f.tid; continue; } // dodged — the snowflake flies on
+        w.lastTid = f.tid; hitWolf(w, f); flakes.splice(i, 1); continue outer;
       }
     }
     for (let j = powerups.length - 1; j >= 0; j--) {
@@ -1750,7 +1771,7 @@ function render() {
     if (game.triple > 0) {
       const y = playerY - 140 * S;
       drawFlake(playerX - 26 * S, y, 11 * S, game.time * 3);
-      outlined('×3', playerX + 10 * S, y, 24 * S, '#bfe3ff');
+      outlined('×' + bonusFlakes(), playerX + 10 * S, y, 24 * S, '#bfe3ff');
       ctx.fillStyle = 'rgba(30,58,95,0.5)'; ctx.fillRect(playerX - 36 * S, y + 18 * S, 72 * S, 6 * S);
       ctx.fillStyle = '#7cc4ff'; ctx.fillRect(playerX - 36 * S, y + 18 * S, 72 * S * clamp(game.triple / 8, 0, 1), 6 * S);
     }
@@ -1822,7 +1843,7 @@ function startGame(run) {
   game.state = 'play'; updateHud(); Platform.start(); Sound.duck(1);
   store.set('str_played', '1');
 }
-/* ---- Break between waves: +1 life for an ad, regular ads after even waves ---- */
+/* ---- Break between waves: +1 life for an ad; regular ads after waves 6, 9, 12… (see btnNext) ---- */
 const betweenEl = $('between');
 function showBreak() {
   game.state = 'break'; pointer.down = false; game.banner = null; Platform.stop('break');
@@ -1854,6 +1875,8 @@ function gameOver() {
   $('ovScore').textContent = game.score; $('ovSaved').textContent = game.saved; $('ovBest').textContent = game.best;
   $('menuBest').textContent = game.best;
   $('ovNew').classList.toggle('hidden', !isNew);
+  const gap = game.prevBest - game.score, near = !isNew && game.prevBest > 0 && game.score >= game.prevBest * 0.5;
+  $('ovNear').textContent = near ? T('toRecord', gap) : ''; $('ovNear').classList.toggle('hidden', !near); // a reason to try once more
   $('btnContinue').classList.toggle('hidden', !Platform.canReward); // offer to continue after every loss
   $('ovCarrots').textContent = game.carrotsRun + game.bonusCarrots;
   $('btnDouble').disabled = false; $('btnDouble').classList.toggle('hidden', game.doubled || game.carrotsRun === 0 || !Platform.canReward);
@@ -2036,10 +2059,11 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(document.documentElement);
 
-$('btnPlay').addEventListener('click', () => { Sound.ensure(); hide(menuEl); game.state = 'ad'; Platform.interstitial().then(() => startGame()); });
+// 1.1.18: no ad before a run — ads only between waves (6, 8, 10…) and the ones the player chooses (rewarded)
+$('btnPlay').addEventListener('click', () => { Sound.ensure(); hide(menuEl); startGame(); });
 $('btnResumeRun').addEventListener('click', () => {
-  const r = loadRun(); Sound.ensure(); hide(menuEl); game.state = 'ad';
-  Platform.interstitial().then(() => startGame(r));
+  const r = loadRun(); Sound.ensure(); hide(menuEl);
+  startGame(r);
 });
 $('btnResume').addEventListener('click', resumeGame);
 $('btnPause').addEventListener('click', pauseGame);
@@ -2048,8 +2072,8 @@ $('btnMusic').addEventListener('click', toggleMusic);
 $('btnNext').addEventListener('click', () => {
   if (game.state !== 'break') return;
   Sound.ensure(); hide(betweenEl); game.state = 'ad';
-  // ad between waves: only from wave 6 on, after every 2nd wave (6, 8, 10, …) — early waves stay ad-free
-  if (game.wave >= 6 && game.wave % 2 === 0) Platform.interstitial().then(proceedWave); else proceedWave();
+  // ad between waves: after wave 6 and then every 3rd wave (6, 9, 12, 15, …) — early waves stay ad-free
+  if (game.wave >= 6 && (game.wave - 6) % 3 === 0) Platform.interstitial().then(proceedWave); else proceedWave();
 });
 $('btnLife').addEventListener('click', () => {
   if (game.state !== 'break') return;
@@ -2063,8 +2087,8 @@ $('btnLife').addEventListener('click', () => {
   });
 });
 $('btnRestart').addEventListener('click', () => {
-  Sound.ensure(); hide(overEl); game.state = 'ad';
-  Platform.interstitial().then(() => startGame());
+  Sound.ensure(); hide(overEl);
+  startGame(); // straight into a new run: a quick retry keeps people playing
 });
 $('btnContinue').addEventListener('click', () => {
   const btn = $('btnContinue'); btn.disabled = true; game.state = 'ad';
